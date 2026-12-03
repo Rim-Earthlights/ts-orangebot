@@ -7,6 +7,7 @@
 |---|---|
 | `orangebot-bot.service` | メインの bot (`pnpm start` in `packages/bot`) |
 | `orangebot-speak@<name>.service` | 読み上げ bot (`pnpm start src/config/<name>.json` in `packages/speak`) |
+| `orangebot-ytdlp-update.timer` | 音楽再生で使う yt-dlp を毎日 5:00 ごろに更新する (`orangebot-ytdlp-update.service` を起動) |
 
 音声エンジン (VOICEVOX / COEIROINK) は別途 [containers/README.md](../containers/README.md) の Quadlet で動かす。
 
@@ -16,6 +17,8 @@
 systemd/
 ├── install.sh                  ユニットを ~/.config/systemd/user に symlink して enable
 ├── orangebot-bot.service
+├── orangebot-ytdlp-update.service  yt-dlp を pip で更新する (oneshot)
+├── orangebot-ytdlp-update.timer    上を毎日起動する
 └── orangebot-speak@.service    テンプレート (インスタンス名 = 設定ファイル名)
 ```
 
@@ -35,7 +38,7 @@ systemd/
   - `PATH` は **実行したシェルのもの** をそのまま使う (node / pnpm が mise 管理であることと、
     bot が `/term` や rcon で外部コマンドを呼ぶため)
   - リポジトリを移動したり、node のバージョンを変えたりしたら再実行する
-- `systemctl --user enable` する
+- `systemctl --user enable` する (yt-dlp 更新のタイマーは `enable --now` で開始まで行う)
 
 ログアウト後・再起動後も動かすには linger が必要 (このマシンでは有効化済み):
 
@@ -55,6 +58,18 @@ git pull
 pnpm install
 pnpm build
 systemctl --user restart orangebot-bot 'orangebot-speak@*'
+```
+
+## yt-dlp の自動更新
+
+音楽再生は yt-dlp で音声を取得する。YouTube 側の変更に追従するため、yt-dlp は
+`orangebot-ytdlp-update.timer` で毎日 `pip install --user --upgrade "yt-dlp[default]"` する。
+bot は再生のたびに yt-dlp を起動するので、更新後に bot を再起動する必要はない。
+
+```sh
+systemctl --user list-timers orangebot-ytdlp-update.timer   # 次回の実行予定
+systemctl --user start orangebot-ytdlp-update               # 今すぐ更新する
+journalctl _SYSTEMD_USER_UNIT=orangebot-ytdlp-update.service # 更新の結果 (最後にバージョンを出す)
 ```
 
 ## 操作

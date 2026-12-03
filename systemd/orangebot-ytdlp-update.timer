@@ -1,0 +1,15 @@
+# yt-dlp を毎日更新する
+#
+# 状態確認: systemctl --user list-timers orangebot-ytdlp-update.timer
+[Unit]
+Description=Update yt-dlp for OrangeBot daily
+
+[Timer]
+OnCalendar=*-*-* 05:00:00
+# 同じ時刻に PyPI へ集中しないよう少しずらす
+RandomizedDelaySec=30min
+# 止まっていて実行されなかった分は、次に起動したときに実行する
+Persistent=true
+
+[Install]
+WantedBy=timers.target

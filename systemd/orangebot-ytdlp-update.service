@@ -1,0 +1,17 @@
+# 音楽再生で使う yt-dlp を最新にする (orangebot-ytdlp-update.timer から毎日起動される)
+#
+# 設置方法: リポジトリルートで ./systemd/install.sh
+# 手動実行: systemctl --user start orangebot-ytdlp-update
+#
+# YouTube の変更に追従するため yt-dlp は頻繁に更新される。bot は再生のたびに
+# yt-dlp を起動するので、更新後に bot を再起動する必要はない。
+[Unit]
+Description=Update yt-dlp for OrangeBot
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+# PATH に依存しないよう絶対パスで呼ぶ (pip install --user で入れた yt-dlp を更新する)
+ExecStart=/usr/bin/python3 -m pip install --user --upgrade --quiet --disable-pip-version-check "yt-dlp[default]"
+ExecStartPost=/usr/bin/python3 -m yt_dlp --version
