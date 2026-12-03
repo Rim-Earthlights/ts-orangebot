@@ -44,8 +44,15 @@
 
 | キー | 型 | 説明 |
 |---|---|---|
-| `KEY` | string | Google Cloud API キー (YouTube Data API) |
-| `COOKIE` | string | youtubei.js 用のログイン済み Cookie (音楽再生。任意) |
+| `KEY` | string | 音楽機能を有効にするフラグとして使う (値があれば有効)。YouTube Data API はもう呼んでいない |
+| `COOKIE` | string | youtubei.js 用のログイン済み Cookie (検索・動画情報・プレイリスト取得。任意) |
+
+音声の取得は yt-dlp で行う。次の環境変数で動作を変えられる (systemd の drop-in に `Environment=` で書く)。
+
+| 環境変数 | 説明 |
+|---|---|
+| `YTDLP_PATH` | yt-dlp の実行ファイル (既定: PATH 上の `yt-dlp`) |
+| `YTDLP_JS_RUNTIME` | YouTube の JS チャレンジを解くランタイム (例: `node`)。既定は無効。有効にすると毎曲の開始が 5 秒ほど遅くなるので、JS ランタイムなしで取得できなくなったときに設定する |
 
 ### LITELLM - AI チャット設定
 

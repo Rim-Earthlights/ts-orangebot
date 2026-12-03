@@ -1,6 +1,8 @@
-import { playlistItemsResponse } from '../../constant/youtube/youtube.js';
-import axios from 'axios';
-import { CONFIG } from '../../config/config.js';
+import { YTNodes } from 'youtubei.js';
+import { getInnertube } from './innertube.js';
+
+// 非公開・削除済みの動画はプレイリスト上でこのタイトルになる
+const UNAVAILABLE_TITLES = ['[Private video]', '[Deleted video]', 'Private video', 'Deleted video'];
 
 /**
  * プレイリストの動画を抽出する
@@ -8,63 +10,55 @@ import { CONFIG } from '../../config/config.js';
  * @returns
  */
 export async function getPlaylistItems(playlistId: string): Promise<{ title: string; playlists: YoutubePlaylists[] }> {
-  let p = await getPlaylistItemsResponse(playlistId);
-  const title = p.items[0].snippet.channelTitle;
-  let result = await convertPlaylist(p);
+  const innertube = await getInnertube();
+  let playlist = await innertube.getPlaylist(playlistId);
+  const title = playlist.info.title ?? '';
 
-  while (p.nextPageToken) {
-    p = await getPlaylistItemsResponse(playlistId, p.nextPageToken);
-    const playlists = await convertPlaylist(p);
-    result = result.concat(playlists);
-  }
-  return {
-    title: title,
-    playlists: result,
-  };
-}
-
-/**
- * 取得したレスポンスからプレイリスト形式に抽出する
- * @param itemresponse
- * @returns
- */
-async function convertPlaylist(itemresponse: playlistItemsResponse): Promise<YoutubePlaylists[]> {
-  return itemresponse.items
-    .map((i) => {
-      if (i.snippet.title === 'Private video' || i.snippet.title === 'Deleted video') {
-        return;
+  const result: YoutubePlaylists[] = [];
+  for (;;) {
+    for (const item of playlist.items) {
+      const video = toPlaylistItem(item);
+      if (video) {
+        result.push(video);
       }
-      return {
-        videoId: i.snippet.resourceId.videoId,
-        title: i.snippet.title,
-        thumbnail: i.snippet.thumbnails.medium?.url
-          ? i.snippet.thumbnails.medium.url
-          : i.snippet.thumbnails.default.url,
-      };
-    })
-    .filter((e) => typeof e !== 'undefined') as YoutubePlaylists[];
+    }
+    if (!playlist.has_continuation) {
+      break;
+    }
+    playlist = await playlist.getContinuation();
+  }
+
+  return { title, playlists: result };
 }
 
 /**
- * API GET: playlistItems;
- * @param playlistId
- * @param pageToken
- * @returns
+ * プレイリストの項目を動画情報に変換する。動画でない項目や再生できない動画は undefined を返す
+ * (YouTube 側の形式が LockupView に移行中のため、旧形式の PlaylistVideo にも対応する)
  */
-async function getPlaylistItemsResponse(playlistId: string, pageToken?: string): Promise<playlistItemsResponse> {
-  const uri = 'https://www.googleapis.com/youtube/v3/playlistItems';
+function toPlaylistItem(item: YTNodes.PlaylistVideo | YTNodes.LockupView | YTNodes.ReelItem | YTNodes.ShortsLockupView): YoutubePlaylists | undefined {
+  let videoId: string | undefined;
+  let title: string | undefined;
 
-  const params = new URLSearchParams({
-    key: CONFIG.YOUTUBE.KEY,
-    part: 'snippet',
-    playlistId: playlistId,
-    maxResults: '50',
-  });
-  if (pageToken) {
-    params.set('pageToken', pageToken);
+  if (item.is(YTNodes.PlaylistVideo)) {
+    if (!item.is_playable) {
+      return undefined;
+    }
+    videoId = item.id;
+    title = item.title.toString();
+  } else if (item.is(YTNodes.LockupView) && item.content_type === 'VIDEO') {
+    videoId = item.content_id;
+    title = item.metadata?.title?.toString();
   }
 
-  return (await axios.get(uri, { params })).data;
+  if (!videoId || !title || UNAVAILABLE_TITLES.includes(title)) {
+    return undefined;
+  }
+
+  return {
+    videoId,
+    title,
+    thumbnail: `https://i.ytimg.com/vi/${videoId}/mqdefault.jpg`,
+  };
 }
 
 /**
