@@ -1,6 +1,6 @@
 #!/bin/sh
 #
-# bot / 読み上げ bot の systemd user unit を ~/.config/systemd/user/ に symlink して有効化する。
+# bot / 読み上げ bot / yt-dlp 自動更新の systemd user unit を ~/.config/systemd/user/ に symlink して有効化する。
 # リポジトリ側のファイルを編集したらそのまま反映される (daemon-reload は必要)。
 #
 # 使い方:
@@ -17,7 +17,9 @@ set -eu
 DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(dirname "$DIR")"
 DEST="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user"
-UNITS="orangebot-bot.service orangebot-speak@.service"
+UNITS="orangebot-bot.service orangebot-speak@.service orangebot-ytdlp-update.service orangebot-ytdlp-update.timer"
+# yt-dlp を毎日更新するタイマー (音楽再生用)
+TIMER="orangebot-ytdlp-update.timer"
 
 case "${1:-}" in
   --remove)
@@ -28,7 +30,7 @@ case "${1:-}" in
         ls "$DEST/default.target.wants" 2>/dev/null | grep '^orangebot-speak@.*\.service$'
       } | sort -u
     )"
-    for s in orangebot-bot.service $SPEAK; do
+    for s in orangebot-bot.service $SPEAK $TIMER; do
       systemctl --user disable --now "$s" 2>/dev/null && echo "disabled: $s" || true
     done
     for u in $UNITS; do
@@ -97,6 +99,9 @@ done
 for s in $SERVICES; do
   systemctl --user enable "$s"
 done
+
+# タイマーは bot の起動とは関係なく動かしてよいので、ここで有効化して開始する
+systemctl --user enable --now "$TIMER"
 
 # 再起動後も動かすには linger が必要
 if ! loginctl show-user "$(id -u)" -p Linger --value 2>/dev/null | grep -q yes; then
