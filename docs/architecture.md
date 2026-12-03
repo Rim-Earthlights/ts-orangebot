@@ -114,8 +114,9 @@ packages/bot/src/
 │   │       └── interactions/       # スラッシュコマンドハンドラ (29 ファイル。rust.handler.ts 等)
 │   │
 │   ├── request/              # 外部 API クライアント
-│   │   ├── innertube.ts      # youtubei.js (Innertube) — 音楽再生用ストリーム取得
-│   │   └── youtube.ts        # YouTube Data API (プレイリストの曲一覧取得)
+│   │   ├── innertube.ts      # youtubei.js (Innertube) クライアント・URL から動画/プレイリスト ID を抽出
+│   │   ├── youtube.ts        # youtubei.js でプレイリストの曲一覧を取得
+│   │   └── ytdlp.ts          # yt-dlp で音楽再生用の音声ストリームを取得
 │   │
 │   ├── function/             # スラッシュコマンド向けロジック (chat / dice / dict / gacha / room / speak / vchat※仮実装)
 │   ├── utils/                # 補助ユーティリティ (roomName.ts, gameSelect.ts: ルーム作成時の「ゲームの選択」メッセージ, memberAccept.ts: ルール同意リアクションと /accept 共通のロール付与・ユーザー登録)
@@ -124,7 +125,7 @@ packages/bot/src/
 │
 ├── controller/               # Express ルートハンドラ (7 ルーター。すべて routers.ts に登録) / middleware/localOnly.ts・lanOnly.ts
 ├── config/                   # config.template.ts (→ config.ts) / api.ts (音声合成エンジンの接続先解決)
-├── constant/                 # 定数・定義 (slashCommands.ts、ヘルプ文言、システムプロンプト CHATBOT_TEMPLATE 等。chat/ gacha/ music/ words/ youtube/ のサブディレクトリあり)
+├── constant/                 # 定数・定義 (slashCommands.ts、ヘルプ文言、システムプロンプト CHATBOT_TEMPLATE 等。chat/ gacha/ music/ words/ のサブディレクトリあり)
 ├── job/                      # Cron ジョブ
 ├── common/                   # 共通ユーティリティ (logger.ts は shared に setLogger 登録)
 ├── service/                  # 追加サービス
@@ -202,8 +203,8 @@ packages/bot/src/
 |---|---|---|
 | LiteLLM (openai SDK) | AI チャット (複数モデル対応) | `LITELLM.KEY`, `LITELLM.BASE_URL`, `LITELLM.DEFAULT_MODEL` / `LOW_MODEL` / `HIGH_MODEL` (旧 `OPENAI.*`) |
 | OpenAI (openai SDK、LiteLLM を経由しない) | `.speech` のテキスト読み上げ (`tts-1`。`chat.adapter.ts` の `speech()`) | `LITELLM.KEY`, `LITELLM.ORG`, `LITELLM.PROJECT` |
-| YouTube (Innertube / youtubei.js) | 音楽再生のストリーム取得・検索 | `YOUTUBE.COOKIE` (ログイン Cookie, 任意) |
-| YouTube Data API | プレイリストの曲一覧取得 | `YOUTUBE.KEY` |
+| YouTube (Innertube / youtubei.js) | 検索・動画情報・プレイリストの曲一覧取得 | `YOUTUBE.COOKIE` (ログイン Cookie, 任意) |
+| yt-dlp (外部コマンド) | 音楽再生の音声ストリーム取得 (`ytdlp.ts` が `spawn` で実行) | 環境変数 `YTDLP_PATH`, `YTDLP_JS_RUNTIME` (任意) |
 | OpenWeatherMap | 天気予報 | `FORECAST.KEY` |
 | 歌ネット (uta-net.com) | `/lyrics` の歌詞取得 (スクレイピング)。曲名を省略すると Discord の「再生中」アクティビティから取る | なし |
 | VOICEVOX / COEIROINK | テキスト読み上げ (音声合成) | `API.VOICEVOX`, `API.COEIROINK` (既定: `127.0.0.1:50021`, `127.0.0.1:50022`) |
@@ -211,7 +212,7 @@ packages/bot/src/
 
 ## ボイスチャンネルの E2EE (DAVE)
 
-Discord のボイスチャンネル E2EE (DAVE プロトコル) には `@discordjs/voice` v0.19 (依存する `@snazzah/davey` を使用) で対応している (bot の音楽再生・speak の読み上げ共通)。音楽再生はかつての play-dl / ytdl-core / discord-player-plus から youtubei.js (Innertube) に移行済み。
+Discord のボイスチャンネル E2EE (DAVE プロトコル) には `@discordjs/voice` v0.19 (依存する `@snazzah/davey` を使用) で対応している (bot の音楽再生・speak の読み上げ共通)。音楽再生はかつての play-dl / ytdl-core / discord-player-plus から youtubei.js (Innertube) に移行済み。ただし YouTube が PO Token のないリクエストに音声の先頭 1MB 程度しか返さなくなったため、音声の取得だけ yt-dlp に任せている。
 
 ## AI チャットのシステムプロンプト
 

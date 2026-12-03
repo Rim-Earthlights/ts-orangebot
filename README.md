@@ -37,6 +37,7 @@ pnpm workspace によるモノレポ構成です (`packages/bot` / `packages/sha
 
 - 基本はテンプレートに沿えば大丈夫ですが、DISCORD, DB 設定の入力は必須です。
 - 天気 (Forecast)・LLM (LiteLLM)・YouTube の API キーは任意ですが、入力するとその機能が使えるようになります。
+- 音楽再生には [yt-dlp](https://github.com/yt-dlp/yt-dlp) が必要です (`pip install --user "yt-dlp[default]"`)。YouTube 側の変更で取得できなくなることがあるので、定期的に `pip install --user -U "yt-dlp[default]"` で更新してください。
 
 # License
 ### CopyRights

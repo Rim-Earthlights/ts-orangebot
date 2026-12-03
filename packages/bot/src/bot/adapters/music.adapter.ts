@@ -14,8 +14,6 @@ import {
   StreamType,
 } from '@discordjs/voice';
 import { BaseMessageOptions, EmbedBuilder, VoiceBasedChannel, VoiceChannel } from 'discord.js';
-import { Readable } from 'node:stream';
-import type { ReadableStream as WebReadableStream } from 'node:stream/web';
 import prism from 'prism-media';
 import { YTNodes } from 'youtubei.js';
 import { Logger } from '../../common/logger.js';
@@ -24,6 +22,7 @@ import { Music, PlayerData } from '../../constant/music/music.js';
 import { LogLevel, MusicService, Playlist, PlaylistRepository } from '@orangebot/shared';
 import { extractPlaylistId, extractVideoId, getInnertube } from '../request/innertube.js';
 import { getPlaylistItems } from '../request/youtube.js';
+import { streamAudio } from '../request/ytdlp.js';
 
 /**
  * コマンドの応答送信関数。
@@ -204,7 +203,7 @@ export async function addYoutubeMusic(
       return true;
     }
     await initPlayerInfo(channel, !!loop, !!shuffle);
-    await playMusic(channel);
+    startPlayback(channel);
     return true;
   }
 
@@ -245,24 +244,41 @@ export async function addYoutubeMusic(
         return true;
       }
       await initPlayerInfo(channel, !!loop, !!shuffle);
-      await playMusic(channel);
+      startPlayback(channel);
       return true;
     } catch (e) {
+      const message = e instanceof Error ? e.message : String(e);
+      const detail = e instanceof Error ? (e.stack ?? e.message) : String(e);
       await Logger.put({
         guild_id: channel.guild?.id,
         channel_id: channel.id,
         user_id: undefined,
         level: LogLevel.ERROR,
         event: 'command|music-add',
-        message: [JSON.stringify(e)],
+        message: [detail],
       });
+
+      // 非公開・存在しないプレイリストは YouTube が "The playlist does not exist." を返す
+      if (message.includes('does not exist')) {
+        const send = new EmbedBuilder()
+          .setColor('#cc66cc')
+          .setTitle('エラー:')
+          .setDescription('プレイリストが見つからない (非公開か削除済み)');
+
+        await notify({
+          content: `非公開のプレイリストみたい、公開か限定公開にして～！`,
+          embeds: [send],
+        });
+        return false;
+      }
+
       const send = new EmbedBuilder()
-        .setColor('#cc66cc')
+        .setColor('#ff0000')
         .setTitle('エラー:')
-        .setDescription('非公開のプレイリストを読み込んだ');
+        .setDescription(`プレイリストの読み込みに失敗した: ${message}`);
 
       await notify({
-        content: `非公開のプレイリストみたい、公開か限定公開にして～！`,
+        content: `プレイリストを読み込めなかった…`,
         embeds: [send],
       });
       return false;
@@ -535,6 +551,24 @@ export async function removeId(
 }
 
 /**
+ * 再生を開始する。playMusic はキューが尽きるまで戻らないため await せずに走らせ、
+ * コマンドへの応答が再生終了まで止まらないようにする
+ * @param channel
+ */
+function startPlayback(channel: VoiceBasedChannel): void {
+  playMusic(channel).catch(async (e) => {
+    await Logger.put({
+      guild_id: channel.guild?.id,
+      channel_id: channel.id,
+      user_id: undefined,
+      level: LogLevel.ERROR,
+      event: 'command|music-play',
+      message: [e instanceof Error ? (e.stack ?? e.message) : String(e)],
+    });
+  });
+}
+
+/**
  * 音楽をキューから取り出して再生する
  * @param channel 送信するchannel
  * @returns
@@ -571,9 +605,8 @@ export async function playMusic(channel: VoiceBasedChannel) {
       throw new Error(`動画IDを取得できない: ${playing.url}`);
     }
 
-    const innertube = await getInnertube();
-    const stream = await innertube.download(videoId, { type: 'audio', quality: 'best', client: 'TV' });
-    const resource = createAudioResource(Readable.fromWeb(stream as WebReadableStream<Uint8Array>));
+    const stream = await streamAudio(videoId);
+    const resource = createAudioResource(stream);
 
     if (info?.silent === 0) {
       const slicedMusics = musics.slice(0, 4);
@@ -977,8 +1010,7 @@ export async function seek(channel: VoiceBasedChannel, seek: number, reply?: Rep
   try {
     const p = await updateAudioPlayer(channel);
 
-    const innertube = await getInnertube();
-    const stream = await innertube.download(videoId, { type: 'audio', quality: 'best', client: 'TV' });
+    const stream = await streamAudio(videoId);
 
     // ffmpegで指定秒数まで読み飛ばしてPCMに変換する
     const transcoder = new prism.FFmpeg({
@@ -986,7 +1018,7 @@ export async function seek(channel: VoiceBasedChannel, seek: number, reply?: Rep
     });
 
     const resource = createAudioResource(
-      Readable.fromWeb(stream as WebReadableStream<Uint8Array>).pipe(transcoder),
+      stream.pipe(transcoder),
       {
         inputType: StreamType.Raw,
       }
@@ -994,8 +1026,8 @@ export async function seek(channel: VoiceBasedChannel, seek: number, reply?: Rep
 
     p.player.play(resource);
 
+    // 再生が始まったら戻る (終了後の次の曲への遷移は元の playMusic が Idle を待って行う)
     await entersState(p.player, AudioPlayerStatus.Playing, 10 * 1000);
-    await entersState(p.player, AudioPlayerStatus.Idle, 24 * 60 * 60 * 1000);
   } catch (e) {
     const error = e as Error;
     await Logger.put({
