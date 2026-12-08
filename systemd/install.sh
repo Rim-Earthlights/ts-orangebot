@@ -113,7 +113,7 @@ fi
 if [ "$START" = 1 ]; then
   for s in $SERVICES; do
     echo "starting $s ..."
-    systemctl --user restart "$s" || echo "  -> 起動に失敗: journalctl --user -u $s を確認してください"
+    systemctl --user restart "$s" || echo "  -> 起動に失敗: journalctl _SYSTEMD_USER_UNIT=$s を確認してください"
   done
 else
   echo
