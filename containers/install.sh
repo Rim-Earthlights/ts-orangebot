@@ -45,7 +45,7 @@ fi
 if [ "${1:-}" = "--start" ]; then
   for s in $SERVICES; do
     echo "starting $s ..."
-    systemctl --user start "$s" || echo "  -> 起動に失敗: journalctl --user -u $s を確認してください"
+    systemctl --user start "$s" || echo "  -> 起動に失敗: journalctl _SYSTEMD_USER_UNIT=$s.service を確認してください"
   done
 else
   echo

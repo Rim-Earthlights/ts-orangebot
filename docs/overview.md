@@ -79,7 +79,7 @@ pnpm tts:status         # VOICEVOX / COEIROINK の systemd user unit の状態�
 ```bash
 ./systemd/install.sh lemon lime                          # 設置 + enable (bot と読み上げ bot lemon / lime)
 systemctl --user restart orangebot-bot 'orangebot-speak@*'  # 更新後の再起動
-journalctl --user -u orangebot-bot -f                    # ログ
+journalctl _SYSTEMD_USER_UNIT=orangebot-bot.service -f  # ログ
 ```
 
 `start.sh` は systemd を使わずにその場で動かす場合の起動スクリプトです。`git pull` → `pnpm install` → `pnpm run build` の後、プロセスが落ちても自動で再起動します:

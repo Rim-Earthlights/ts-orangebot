@@ -79,12 +79,14 @@ systemctl --user status  orangebot-bot orangebot-speak@lemon orangebot-speak@lim
 systemctl --user restart orangebot-bot
 systemctl --user stop    'orangebot-speak@*'
 
-# ログ
-journalctl --user -u orangebot-bot -f
-journalctl --user -u orangebot-speak@lemon -f
-# ↑ で "No journal files were found" になる環境では (user 用ジャーナルが無い)
+# ログ (-f で追い続ける。-n 100 で直近 100 行、--since "10 min ago" で時刻指定)
 journalctl _SYSTEMD_USER_UNIT=orangebot-bot.service -f
+journalctl _SYSTEMD_USER_UNIT=orangebot-speak@lemon.service -f
 ```
+
+user 用のジャーナルが分かれていない環境 (このマシンなど) では `journalctl --user -u orangebot-bot` は
+"No journal files were found" になり何も出ないため、`_SYSTEMD_USER_UNIT=` で絞り込む。
+この書き方は user 用のジャーナルがある環境でも使える。
 
 読み上げ bot を増やすときは `packages/speak/src/config/<name>.json` を用意して:
 

@@ -72,7 +72,7 @@ systemctl --user restart orangebot-voicevox
 systemctl --user status  orangebot-voicevox
 
 # ログ
-journalctl --user -u orangebot-voicevox -f
+journalctl _SYSTEMD_USER_UNIT=orangebot-voicevox.service -f
 podman logs -f orangebot-voicevox
 
 # 動作確認
