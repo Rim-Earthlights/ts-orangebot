@@ -88,6 +88,7 @@ packages/bot/src/
 │   │   │   ├── index.ts
 │   │   │   ├── types.ts
 │   │   │   ├── commands.ts        # Bot コマンド一覧取得
+│   │   │   ├── fetchUrl.ts        # URL のページ・画像取得 (公開されていないアドレスへの接続は拒否)
 │   │   │   ├── userActivity.ts    # ユーザーアクティビティ取得
 │   │   │   ├── weather.ts         # 天気取得 (地域名)
 │   │   │   └── weatherByCoordinates.ts # 天気取得 (緯度経度)

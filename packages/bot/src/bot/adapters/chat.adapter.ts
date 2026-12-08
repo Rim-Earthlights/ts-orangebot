@@ -7,6 +7,7 @@ import axios from 'axios';
 import dayjs from 'dayjs';
 import { AttachmentBuilder, EmbedBuilder, Message } from 'discord.js';
 import OpenAI from 'openai';
+import { ChatCompletionContentPartImage } from 'openai/resources/index.js';
 import { Logger } from '../../common/logger.js';
 import { CONFIG, LiteLLMModel } from '../../config/config.js';
 import { getIdInfoMessage } from '../../constant/chat/chat.js';
@@ -22,7 +23,7 @@ import {
   startTyping,
   stripReasoning,
 } from '@orangebot/shared';
-import { findTool, toolRegistry, ToolContext } from '../dot_function/chat_tools/index.js';
+import { findTool, toolRegistry, ToolContext, ToolResult } from '../dot_function/chat_tools/index.js';
 import { processAttachments } from '../dot_function/chat_attachments.js';
 
 /**
@@ -189,10 +190,11 @@ async function talkExclusive(
         typing.refresh();
       }
 
+      const toolImages: ChatCompletionContentPartImage[] = [];
       for (const call of toolCalls) {
         if (call.type !== 'function') continue;
         const tool = findTool(call.function.name);
-        let result: string;
+        let result: ToolResult;
         if (!tool) {
           result = JSON.stringify({ error: `unknown tool: ${call.function.name}` });
         } else {
@@ -203,10 +205,22 @@ async function talkExclusive(
             result = JSON.stringify({ error: (e as Error).message });
           }
         }
+        if (typeof result !== 'string') {
+          toolImages.push(...result.images);
+          result = result.content;
+        }
         llm.chat.push({
           role: 'tool',
           tool_call_id: call.id,
           content: result,
+        });
+      }
+
+      // tool メッセージには画像を載せられないので、ツールが取得した画像は user メッセージとして渡す
+      if (toolImages.length > 0) {
+        llm.chat.push({
+          role: ChatRole.USER,
+          content: [{ type: 'text', text: '(ツールで取得した画像)' }, ...toolImages],
         });
       }
 

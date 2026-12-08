@@ -33,6 +33,36 @@ LAN_ADDRESSES.addAddress('::1', 'ipv6');
 LAN_ADDRESSES.addSubnet('fc00::', 7, 'ipv6');
 LAN_ADDRESSES.addSubnet('fe80::', 10, 'ipv6');
 
+// 外向きの通信で接続してはいけないアドレス (LAN 内に加え、未指定・CGNAT・マルチキャスト・予約済みアドレス)
+const NON_PUBLIC_ADDRESSES = new BlockList();
+NON_PUBLIC_ADDRESSES.addSubnet('0.0.0.0', 8, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('10.0.0.0', 8, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('100.64.0.0', 10, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('127.0.0.0', 8, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('169.254.0.0', 16, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('172.16.0.0', 12, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('192.168.0.0', 16, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('224.0.0.0', 4, 'ipv4');
+NON_PUBLIC_ADDRESSES.addSubnet('240.0.0.0', 4, 'ipv4');
+NON_PUBLIC_ADDRESSES.addAddress('::', 'ipv6');
+NON_PUBLIC_ADDRESSES.addAddress('::1', 'ipv6');
+NON_PUBLIC_ADDRESSES.addSubnet('fc00::', 7, 'ipv6');
+NON_PUBLIC_ADDRESSES.addSubnet('fe80::', 10, 'ipv6');
+NON_PUBLIC_ADDRESSES.addSubnet('ff00::', 8, 'ipv6');
+
+/**
+ * 外部からの指示でサーバーが接続してはいけないアドレスかどうかを判定する (SSRF 対策)
+ * IP アドレスとして解釈できない値も接続してはいけないものとして扱う
+ * @param address IP アドレス
+ */
+export function isNonPublicAddress(address: string): boolean {
+  const family = isIPv4(address) ? 'ipv4' : isIPv6(address) ? 'ipv6' : undefined;
+  if (!family) {
+    return true;
+  }
+  return NON_PUBLIC_ADDRESSES.check(address, family);
+}
+
 /**
  * LAN 内 (同じマシンを含む) から直接届いたリクエストかどうかを判定する
  * (リバースプロキシ経由のリクエストは接続元が LAN 内のアドレスでも外部扱いにする)
