@@ -54,6 +54,14 @@
 | `YTDLP_PATH` | yt-dlp の実行ファイル (既定: PATH 上の `yt-dlp`) |
 | `YTDLP_JS_RUNTIME` | YouTube の JS チャレンジを解くランタイム (例: `node`)。既定は無効。有効にすると毎曲の開始が 5 秒ほど遅くなるので、JS ランタイムなしで取得できなくなったときに設定する |
 
+### BRAVE_SEARCH - Web 検索設定
+
+| キー | 型 | 説明 |
+|---|---|---|
+| `KEY` | string | Brave Search API キー。AI チャットの `web_search` ツールで使う。空なら `web_search` は LLM に渡さない |
+
+既存の `config.ts` に `BRAVE_SEARCH` が無い場合は、空として扱います (Web 検索は無効)。
+
 ### LITELLM - AI チャット設定
 
 > 旧名は `OPENAI` です。既存の `config.ts` を使っている場合は `OPENAI:` を `LITELLM:` にリネームしてください (リネームしないとビルドが通りません)。

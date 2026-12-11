@@ -46,6 +46,12 @@ export const CONFIG = {
     // logged-in cookie for youtubei.js; see: https://ytjs.dev/guide/authentication.html
     COOKIE: ``,
   },
+  // Brave Search API KEY (AI チャットの web_search ツール)
+  // Brave Search API; see: https://api-dashboard.search.brave.com/
+  BRAVE_SEARCH: {
+    // if disabled, still empty.
+    KEY: '',
+  },
   // OPENAI API KEY / TOKEN
   // KEY:
   // OpenAI > https://platform.openai.com/

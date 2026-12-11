@@ -91,7 +91,8 @@ packages/bot/src/
 │   │   │   ├── fetchUrl.ts        # URL のページ・画像取得 (公開されていないアドレスへの接続は拒否)
 │   │   │   ├── userActivity.ts    # ユーザーアクティビティ取得
 │   │   │   ├── weather.ts         # 天気取得 (地域名)
-│   │   │   └── weatherByCoordinates.ts # 天気取得 (緯度経度)
+│   │   │   ├── weatherByCoordinates.ts # 天気取得 (緯度経度)
+│   │   │   └── webSearch.ts       # Web 検索 (Brave Search API。キー未設定なら無効)
 │   │   ├── dice.ts                # ダイス / ゲーム
 │   │   ├── forecast.ts            # 天気予報
 │   │   ├── gacha.ts               # ガチャ (抽選は shared の GachaService)

@@ -1,6 +1,7 @@
 import { Tool } from './types.js';
 import { botCommandsTool } from './commands.js';
 import { fetchUrlTool } from './fetchUrl.js';
+import { braveSearchKey, webSearchTool } from './webSearch.js';
 import { userActivityTool } from './userActivity.js';
 import { weatherByCoordinatesTool } from './weatherByCoordinates.js';
 import { weatherTool } from './weather.js';
@@ -13,6 +14,8 @@ export const toolRegistry: Tool[] = [
   userActivityTool,
   botCommandsTool,
   fetchUrlTool,
+  // キーが設定されていないときは LLM に見せない (呼んでも失敗するだけのため)
+  ...(braveSearchKey() ? [webSearchTool] : []),
 ];
 
 export function findTool(name: string): Tool | undefined {
