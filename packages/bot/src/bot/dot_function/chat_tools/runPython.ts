@@ -15,6 +15,7 @@ const PODMAN_GRACE_SEC = 10;
 const MAX_OUTPUT_BYTES = 1024 * 1024;
 const MAX_STDOUT_CHARS = 8000;
 const MAX_STDERR_CHARS = 2000;
+const EMPTY_OUTPUT_NOTE = '出力が空です。print()を使ってください';
 
 // podman run の --timeout で止められたときの終了コード
 const EXIT_TIMEOUT = 255;
@@ -156,7 +157,7 @@ export const runPythonTool: Tool = {
     type: 'function',
     function: {
       name: 'run_python',
-      description: `Python 3 のコードを実行し、標準出力と標準エラー出力を返します。桁の多い計算・統計・日付の計算・単位の換算・数式の処理・シミュレーションなど、正確な計算が必要なときに使用してください。結果は必ず print() で出力してください (式を書いただけでは返りません)。標準ライブラリのほかに numpy と sympy が使えます。ネットワークには接続できず、変数やファイルは次の実行に引き継がれません。実行時間は ${TIMEOUT_SEC} 秒、メモリは ${MEMORY_MB}MB までです。`,
+      description: `Python 3 のコードを実行し、標準出力と標準エラー出力を返します。桁の多い計算・統計・日付の計算・単位の換算・数式の処理・シミュレーションなど、正確な計算が必要なときに使用してください。結果は必ず print() で出力すること。最後の式は自動表示されない。標準ライブラリのほかに numpy と sympy が使えます。ネットワークには接続できず、変数やファイルは次の実行に引き継がれません。実行時間は ${TIMEOUT_SEC} 秒、メモリは ${MEMORY_MB}MB までです。`,
       parameters: {
         type: 'object',
         properties: {
@@ -195,6 +196,8 @@ export const runPythonTool: Tool = {
         ...(error ? { error } : {}),
         stdout: result.stdout.slice(0, MAX_STDOUT_CHARS),
         ...(result.stdout.length > MAX_STDOUT_CHARS ? { stdout_truncated: true } : {}),
+        // 説明文に書いても print() を忘れることがあるので、やり直せるように伝える
+        ...(result.exitCode === 0 && !error && !result.stdout ? { note: EMPTY_OUTPUT_NOTE } : {}),
         // 例外の内容は末尾に出るので、長いときは末尾を残す
         ...(result.stderr ? { stderr: result.stderr.slice(-MAX_STDERR_CHARS) } : {}),
       });

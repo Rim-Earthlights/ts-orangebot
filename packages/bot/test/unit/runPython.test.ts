@@ -114,6 +114,13 @@ describe('run_python', () => {
     });
   });
 
+  it('正常に終わったのに出力が空なら、print() を使うよう伝える', async () => {
+    expect(await runWith(0)).toEqual({ exit_code: 0, stdout: '', note: '出力が空です。print()を使ってください' });
+    expect(await runWith(0, '1\n')).not.toHaveProperty('note');
+    expect(await runWith(1, '', 'Error')).not.toHaveProperty('note');
+    expect(await runWith(137)).not.toHaveProperty('note');
+  });
+
   it('長い標準出力は先頭を、標準エラー出力は末尾を残す', async () => {
     const result = await runWith(1, 'a'.repeat(9000), 'b'.repeat(3000) + 'Error');
 
@@ -169,7 +176,7 @@ describe('run_python', () => {
     const result = run({ code: 'a' });
     procs[0].stdin.emit('error', new Error('EPIPE'));
     procs[0].emit('close', 0);
-    expect(await result).toEqual({ exit_code: 0, stdout: '' });
+    expect(await result).toMatchObject({ exit_code: 0 });
   });
 
   it('同時に実行できるのは 4 つまで', async () => {
@@ -179,7 +186,7 @@ describe('run_python', () => {
 
     procs.forEach((p) => p.emit('close', 0));
     await Promise.all(results);
-    expect(await runWith(0)).toEqual({ exit_code: 0, stdout: '' });
+    expect(await runWith(0)).toMatchObject({ exit_code: 0 });
   });
 
   it('コードが空なら実行しない', async () => {
