@@ -1,4 +1,9 @@
-# 音声エンジンの podman 起動 (Quadlet)
+# podman で動かすもの
+
+- 音声エンジン (VOICEVOX / COEIROINK): 常駐。以下の各節で説明する
+- AI チャットの Python 実行環境: 呼び出しのたびに使い捨て。[末尾の節](#ai-チャットの-python-実行環境-run_python)で説明する
+
+## 音声エンジン (Quadlet)
 
 bot (`packages/bot`) と読み上げ Bot (`packages/speak`) が使う音声合成エンジンを podman コンテナで動かすための一式。
 systemd の user unit (Quadlet) として管理する。
@@ -18,11 +23,15 @@ containers/
 ├── quadlet/
 │   ├── orangebot-voicevox.container
 │   └── orangebot-coeiroink.container
-└── coeiroink/
-    ├── Containerfile                   公式配布 zip からイメージを作る
-    ├── entrypoint.sh
-    ├── build.sh
-    └── archive/                        ← ここに公式 zip を置く (.gitignore 済み)
+├── coeiroink/
+│   ├── Containerfile                   公式配布 zip からイメージを作る
+│   ├── entrypoint.sh
+│   ├── build.sh
+│   └── archive/                        ← ここに公式 zip を置く (.gitignore 済み)
+└── python/                             AI チャットの run_python ツール用
+    ├── Containerfile
+    ├── requirements.txt                コードから使えるライブラリ
+    └── build.sh
 ```
 
 ## セットアップ
@@ -161,3 +170,49 @@ COEIROINK のビルドが失敗した場合に見るところ:
   出力を確認する
 - `GLIBC_2.xx not found` で落ちる → Containerfile のベースを `ubuntu:24.04` に上げる
   (その際 `libglib2.0-0` は `libglib2.0-0t64` に名前が変わる)
+
+## AI チャットの Python 実行環境 (`run_python`)
+
+AI チャットの LLM が計算などに使う `run_python` ツールは、LLM の書いたコードを使い捨ての
+コンテナで実行する。常駐するものはないので、Quadlet ユニットはない。
+
+### セットアップ
+
+```sh
+./containers/python/build.sh             # localhost/orangebot-python:latest をビルド
+systemctl --user restart orangebot-bot   # bot は起動時にイメージの有無を見る
+```
+
+イメージが無い環境では `run_python` を LLM に渡さない。無効に戻すときはイメージを消して bot を再起動する:
+
+```sh
+podman rmi localhost/orangebot-python:latest
+```
+
+使えるライブラリは標準ライブラリと numpy / sympy。増やすときは `python/requirements.txt` に足して
+ビルドし直し、`runPython.ts` のツールの説明文にも書く。
+
+Python 本体やライブラリの修正は自動では入らないので、ときどき `build.sh` を実行し直す
+(ビルドし直すだけなら bot の再起動は不要)。
+
+### 隔離の内容
+
+コードの内容は Discord のユーザーや、LLM が `fetch_url` で読んだページに左右されるため、
+悪意があるものとして扱う。制限は `packages/bot/src/bot/dot_function/chat_tools/runPython.ts` の
+`podman run` の引数で掛けている。
+
+| 対象 | 制限 |
+|---|---|
+| ネットワーク | 接続できない (LAN やホストのサービスも含む) |
+| ホストのファイル・環境変数 | 渡さない |
+| ファイルの書き込み | `/tmp` (64MB) のみ。実行が終わると消える |
+| 権限 | `nobody` で実行し、capability はすべて外す |
+| 実行時間 | 10 秒 |
+| メモリ / CPU / プロセス数 | 256MB (スワップなし) / 1 CPU / 64 |
+| 出力 | 1MB を超えたら止める。LLM に渡すのは標準出力の先頭 8000 文字と標準エラー出力の末尾 2000 文字 |
+| 同時実行 | 4 つまで |
+
+コンテナはホストとカーネルを共有するので、カーネルの脆弱性を突かれると防げない。
+ホストのカーネルと podman は更新しておくこと。
+
+実行したコードは、実行したユーザーとともに bot のログ (イベント名 `run_python`) に残る。

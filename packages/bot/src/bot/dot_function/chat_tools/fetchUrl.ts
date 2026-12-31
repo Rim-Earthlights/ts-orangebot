@@ -35,9 +35,8 @@ function safeLookup(
       callback(err, '');
       return;
     }
-    const blocked = addresses.find((a) => isNonPublicAddress(a.address));
-    if (blocked) {
-      callback(new Error(`blocked address: ${blocked.address}`), '');
+    if (addresses.some((a) => isNonPublicAddress(a.address))) {
+      callback(new Error(`blocked address: ${hostname}`), '');
       return;
     }
     if (options.all) {
@@ -53,6 +52,7 @@ const httpsAgent = new https.Agent({ lookup: safeLookup });
 
 /**
  * URL の接続先が公開されたアドレスかを確かめる。問題があればエラーメッセージを返す
+ * メッセージは LLM がそのまま話すことがあるので、拒否した IP アドレスは含めない (safeLookup も同じ)
  */
 async function checkUrl(url: URL): Promise<string | undefined> {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
@@ -63,7 +63,7 @@ async function checkUrl(url: URL): Promise<string | undefined> {
   }
   const host = url.hostname.replace(/^\[|\]$/g, '');
   if (isIP(host)) {
-    return isNonPublicAddress(host) ? `blocked address: ${host}` : undefined;
+    return isNonPublicAddress(host) ? 'blocked address' : undefined;
   }
   let addresses: LookupAddress[];
   try {
@@ -71,8 +71,7 @@ async function checkUrl(url: URL): Promise<string | undefined> {
   } catch {
     return `failed to resolve host: ${host}`;
   }
-  const blocked = addresses.find((a) => isNonPublicAddress(a.address));
-  return blocked ? `blocked address: ${host} (${blocked.address})` : undefined;
+  return addresses.some((a) => isNonPublicAddress(a.address)) ? `blocked address: ${host}` : undefined;
 }
 
 function headerValue(value: unknown): string | undefined {

@@ -23,7 +23,7 @@ OrangeBot-TS は、Orange Server 向けの多機能 Discord Bot です。TypeScr
 - **ボイスチャンネル管理** - ロビーに参加すると自動でルームを作成、退出時に自動削除。作成時に「ゲームの選択」メッセージを投稿し、🎮 リアクションで VC ステータスにプレイ中のゲーム名を設定できる
 - **ガチャシステム** - 毎日補充される抽選回数 (30 未満なら +10) でアイテムを引く
 - **音楽再生** - YouTube の検索 (youtubei.js)・再生 (yt-dlp)、プレイリスト管理、ループ・シャッフル
-- **AI チャット** - LiteLLM プロキシ経由で複数の LLM モデル (GPT / Claude 等。使用モデルは `config.ts` の `LITELLM.*_MODEL` で指定) を利用。Tool Calling により天気・ユーザーアクティビティ等のコンテキストを自動取得。応答待ちの間は「入力中...」を表示
+- **AI チャット** - LiteLLM プロキシ経由で複数の LLM モデル (GPT / Claude 等。使用モデルは `config.ts` の `LITELLM.*_MODEL` で指定) を利用。Tool Calling により天気・ユーザーアクティビティ等のコンテキストを自動取得。計算が必要なときは隔離したコンテナで Python を実行 (`containers/python/build.sh` でイメージをビルドした場合)。応答待ちの間は「入力中...」を表示
 - **天気予報** - OpenWeatherMap API による地域別天気予報
 - **ゲーム** - ダイス、チンチロリン、チーム分け、ITO 等
 - **読み上げ (TTS)** - 専用の読み上げ Bot (`packages/speak`) を HTTP で呼び出してテキストを読み上げ。VOICEVOX / COEIROINK 対応

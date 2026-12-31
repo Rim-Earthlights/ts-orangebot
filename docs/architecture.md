@@ -89,6 +89,7 @@ packages/bot/src/
 │   │   │   ├── types.ts
 │   │   │   ├── commands.ts        # Bot コマンド一覧取得
 │   │   │   ├── fetchUrl.ts        # URL のページ・画像取得 (公開されていないアドレスへの接続は拒否)
+│   │   │   ├── runPython.ts       # Python の実行 (使い捨ての podman コンテナ内。イメージ未ビルドなら無効)
 │   │   │   ├── userActivity.ts    # ユーザーアクティビティ取得
 │   │   │   ├── weather.ts         # 天気取得 (地域名)
 │   │   │   ├── weatherByCoordinates.ts # 天気取得 (緯度経度)
@@ -207,6 +208,7 @@ packages/bot/src/
 | OpenAI (openai SDK、LiteLLM を経由しない) | `.speech` のテキスト読み上げ (`tts-1`。`chat.adapter.ts` の `speech()`) | `LITELLM.KEY`, `LITELLM.ORG`, `LITELLM.PROJECT` |
 | YouTube (Innertube / youtubei.js) | 検索・動画情報・プレイリストの曲一覧取得 | `YOUTUBE.COOKIE` (ログイン Cookie, 任意) |
 | yt-dlp (外部コマンド) | 音楽再生の音声ストリーム取得 (`ytdlp.ts` が `spawn` で実行) | 環境変数 `YTDLP_PATH`, `YTDLP_JS_RUNTIME` (任意) |
+| podman (外部コマンド) | AI チャットの `run_python` ツールのコード実行 (`runPython.ts` が `spawn` で実行)。イメージは `containers/python/build.sh` でビルドする | なし |
 | OpenWeatherMap | 天気予報 | `FORECAST.KEY` |
 | 歌ネット (uta-net.com) | `/lyrics` の歌詞取得 (スクレイピング)。曲名を省略すると Discord の「再生中」アクティビティから取る | なし |
 | VOICEVOX / COEIROINK | テキスト読み上げ (音声合成) | `API.VOICEVOX`, `API.COEIROINK` (既定: `127.0.0.1:50021`, `127.0.0.1:50022`) |
