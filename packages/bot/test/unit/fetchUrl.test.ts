@@ -119,6 +119,24 @@ describe('fetch_url', () => {
     expect(axiosGet).toHaveBeenCalledTimes(1);
   });
 
+  it('拒否したアドレスの IP をメッセージに含めない', async () => {
+    dnsLookup.mockResolvedValueOnce([{ address: '192.168.0.1', family: 4 }]);
+    expect((await run('http://intranet.example/')).error).toBe('blocked address: intranet.example');
+
+    // リダイレクト先が IP アドレスの場合
+    axiosGet.mockResolvedValueOnce({
+      status: 302,
+      headers: { location: 'http://192.168.0.1/' },
+      data: Buffer.alloc(0),
+    });
+    expect(await run('https://example.com/')).toEqual({ url: 'https://example.com/', error: 'blocked address' });
+
+    // 事前チェックを通ったあと、接続するときの名前解決で拒否した場合
+    const { lookup } = axiosGet.mock.calls[0][1].httpAgent.options;
+    const error = await new Promise<Error>((resolve) => lookup('localhost', {}, resolve));
+    expect(error.message).toBe('blocked address: localhost');
+  });
+
   it('リダイレクトを追って最終的な URL を返す', async () => {
     axiosGet
       .mockResolvedValueOnce({ status: 301, headers: { location: '/b' }, data: Buffer.alloc(0) })
