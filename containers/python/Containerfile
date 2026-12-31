@@ -1,0 +1,21 @@
+# AI チャットの run_python ツールがコードを実行するためのイメージ
+#
+# ビルド: ./containers/python/build.sh
+#
+# 常駐はさせず、呼び出しのたびに使い捨てのコンテナを起動する。
+# ネットワークの遮断やメモリの上限などの制限は、起動する側
+# (packages/bot/src/bot/dot_function/chat_tools/runPython.ts) の podman run の引数で掛けている。
+FROM docker.io/library/python:3.14-slim
+
+# 実行時はネットワークにつながらず、あとから追加できないので、使わせるライブラリはここで入れる
+COPY requirements.txt /tmp/requirements.txt
+RUN pip install --no-cache-dir --root-user-action=ignore -r /tmp/requirements.txt \
+ && rm /tmp/requirements.txt
+
+# datetime.now() などが日本時間を返すようにする
+ENV TZ=Asia/Tokyo
+# OpenBLAS はホストの CPU の数だけスレッドを作ろうとして、プロセス数の上限に当たる
+ENV OPENBLAS_NUM_THREADS=1
+
+USER 65534:65534
+WORKDIR /tmp
